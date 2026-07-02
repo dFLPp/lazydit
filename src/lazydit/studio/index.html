@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lazydit studio</title>
+<style>
+  :root{
+    /* Minimal dark — graphite + indigo */
+    --bg:#0E0E11; --panel:#161619; --panel-2:#1D1D21; --elev:#222227;
+    --line:#2A2A30; --line-2:#36363D;
+    --fg:#E7E7EA; --fg-dim:#A6A6AD; --fg-mut:#71717A;
+    --accent:#6366F1; --accent-hi:#818CF8; --accent-press:#4F46E5; --on-accent:#FFFFFF;
+    --cut:#F43F5E; --keep:#22C55E; --unsure:#F59E0B;
+    --gap:#1A1A1F; --clip:#3F3F46; --clipsel:#6366F1; --accent-tl:#6366F1;
+    --font:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    --shadow:0 8px 30px rgba(0,0,0,.45); --radius:8px;
+  }
+  *{box-sizing:border-box}
+  *{scrollbar-width:thin;scrollbar-color:#3A3A42 transparent}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#33333A;border:3px solid transparent;border-radius:8px;background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:hover{background:#45454E;border:3px solid transparent;background-clip:padding-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.55 var(--font);
+    overflow:hidden;-webkit-font-smoothing:antialiased}
+
+  /* ---------- top bar ---------- */
+  .topbar{min-height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .topbar button{flex:0 0 auto;white-space:nowrap}
+  .brand{display:flex;align-items:center;gap:7px;padding-right:2px}
+  .brand .mark{color:var(--accent);font-size:15px;line-height:1}
+  .brand .name{font-weight:700;letter-spacing:.02em;font-size:15px;color:var(--fg)}
+  .brand .studio{color:var(--fg-mut);font-size:13px;font-weight:500}
+  .topbar .root{color:var(--fg-mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw;font-family:var(--mono)}
+  .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
+  .spacer{flex:1}
+  .chip{font-size:11px;font-weight:600;color:var(--fg-dim);border:1px solid var(--line-2);border-radius:6px;padding:5px 10px;background:var(--panel-2);white-space:nowrap}
+  .chip.run{color:var(--accent-hi);border-color:var(--accent)}
+  .chip.ok{color:var(--keep);border-color:rgba(34,197,94,.5)}
+  .chip.err{color:#fb7185;border-color:rgba(244,63,94,.5)}
+
+  /* ---------- buttons ---------- */
+  button{font-family:var(--font);font-size:12.5px;font-weight:600;color:var(--fg);background:var(--panel-2);
+    border:1px solid var(--line-2);border-radius:6px;padding:7px 12px;cursor:pointer;
+    transition:background .15s,border-color .15s,color .15s,opacity .15s}
+  button:hover{background:var(--elev);border-color:#45454E}
+  button:disabled{opacity:.4;cursor:default}
+  button:focus-visible{outline:none;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+  button.primary,button.go{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  button.primary:hover,button.go:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
+  button.primary:active,button.go:active{background:var(--accent-press)}
+  button.btn-outline{background:transparent;border:1px solid var(--line-2);color:var(--fg)}
+  button.btn-outline:hover{border-color:var(--accent);color:var(--accent-hi);background:rgba(99,102,241,.08)}
+  button.ghost{background:transparent;border-color:transparent;color:var(--fg-dim)}
+  button.ghost:hover{background:var(--panel-2);color:var(--fg)}
+
+  /* ---------- app shell (3 columns: flags · stage · inspector) ---------- */
+  .shell{display:grid;height:calc(100vh - 52px);
+    grid-template-columns:320px minmax(0,1fr) 360px;
+    grid-template-rows:minmax(0,1fr) 230px}
+
+  .secondary{grid-column:1/2;grid-row:1/2;min-width:0;min-height:0;background:var(--bg);
+    border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+  .panel{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden}
+  .panel-head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;
+    justify-content:space-between;gap:10px}
+  .panel-head h2{margin:1px 0 0;font-weight:600;font-size:16px;letter-spacing:-.01em}
+  .panel-head .sub{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-mut)}
+  .prog{font-size:12px;color:var(--fg-dim);font-variant-numeric:tabular-nums}
+
+  .viewer{grid-column:2/3;grid-row:1/2;min-width:0;min-height:0;display:flex;align-items:center;
+    justify-content:center;padding:18px;overflow:hidden}
+  .stage-frame{position:relative;display:flex;align-items:center;justify-content:center;
+    max-width:100%;max-height:100%;min-width:min(560px,100%);min-height:min(320px,56vh);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000}
+  video{display:block;max-width:100%;max-height:calc(100vh - 52px - 230px - 36px);background:#000}
+  .stage-hint{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;
+    justify-content:center;text-align:center;padding:32px;color:var(--fg-dim);font-size:14px;background:var(--panel)}
+  .stage-hint .big{font-size:20px;font-weight:600;color:var(--fg)}
+  .stage-hint strong{color:var(--accent-hi);font-weight:600}
+  .stage-hint .tiny{font-size:12px;color:var(--fg-mut)}
+  .stage-hint button{margin-top:4px}
+  .stage-hint.hide{display:none}
+
+  .inspector{grid-column:3/4;grid-row:1/2;min-height:0;background:var(--panel);
+    border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+  .insp-head{padding:14px 16px;border-bottom:1px solid var(--line)}
+  .insp-eyebrow{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-mut);display:block;margin-bottom:5px}
+  .insp-head h2{margin:0;font-weight:600;font-size:19px;display:flex;align-items:center;gap:10px}
+  .flag-nav{display:flex;align-items:center;gap:8px;margin-top:12px}
+  .flag-nav button{flex:1;padding:6px 8px}
+  .flag-count{font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;color:var(--fg-dim);min-width:56px;text-align:center}
+  .insp-body{padding:14px 16px;overflow:auto;flex:1;display:flex;flex-direction:column}
+  .meta{color:var(--fg-dim);font-size:12.5px;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+  .reason{margin-top:10px;color:var(--fg);font-size:14.5px;line-height:1.6;max-height:34vh;overflow:auto}
+  .insp-actions{display:flex;gap:8px;margin-top:16px}
+  .insp-actions button{flex:1}
+
+  /* ---------- timeline ---------- */
+  .timeline{grid-column:1/4;grid-row:2/3;min-width:0;background:var(--panel);
+    border-top:1px solid var(--line);display:flex;flex-direction:column;padding:10px 14px 12px}
+  .tlbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+  .tlbar .tlInfo{color:var(--fg-mut);font-size:12px;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+  .tlbar .keys{margin-left:auto;color:var(--fg-mut);font-size:11px}
+  .seglbl{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-mut)}
+  .tlbar .tool.on{border-color:var(--accent);color:var(--accent-hi);background:rgba(99,102,241,.12)}
+  #tl{width:100%;flex:1;min-height:0;background:#0B0B0E;border:1px solid var(--line);border-radius:8px;display:block;cursor:grab}
+
+  /* ---------- cards / forms ---------- */
+  .card{background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+  .card h3{margin:0 0 4px;font-weight:600;font-size:14.5px}
+  .row2{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  input,select,textarea{font-family:var(--font);background:var(--bg);color:var(--fg);
+    border:1px solid var(--line-2);border-radius:6px;padding:8px 10px;font-size:13.5px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.25)}
+  ::placeholder{color:var(--fg-mut)}
+  textarea{width:100%;margin-top:10px;resize:vertical;min-height:38px}
+  label{display:block;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--fg-mut);margin:12px 0 5px}
+  label.inline{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:500;text-transform:none;color:var(--fg-dim);white-space:nowrap}
+
+  /* badges */
+  .badge{font-size:10px;font-weight:700;letter-spacing:.03em;padding:3px 8px;border-radius:5px;text-transform:uppercase}
+  .b-ok{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.4)}
+  .b-no{background:var(--panel);color:var(--fg-mut);border:1px solid var(--line-2)}
+  .b-cutq{background:rgba(244,63,94,.15);color:#fb7185;border:1px solid rgba(244,63,94,.4)}
+  .b-trim{background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.4)}
+  .b-review{background:rgba(99,102,241,.15);color:#a5b4fc;border:1px solid rgba(99,102,241,.4)}
+
+  /* pipeline stage chips */
+  .stages{display:flex;gap:7px;flex-wrap:wrap}
+  .stage{display:flex;align-items:center;gap:7px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:6px;padding:7px 11px;font-size:11px;font-weight:600;color:var(--fg-dim)}
+
+  pre.log{background:#0B0B0E;border:1px solid var(--line);border-radius:6px;padding:11px;height:180px;
+    overflow:auto;font:12px/1.5 var(--mono);color:#b9b9c2;white-space:pre-wrap;margin:0}
+
+  /* flag list */
+  .list{overflow:auto;flex:1}
+  .frow{padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px;transition:background .12s}
+  .frow:hover{background:var(--panel-2)}
+  .frow.sel{background:rgba(99,102,241,.1);box-shadow:inset 2px 0 0 var(--accent)}
+  .frow .dot{width:7px;height:7px;border-radius:50%;margin-top:6px;background:#52525B;flex:0 0 auto}
+  .frow.d-cut .dot{background:var(--cut)} .frow.d-keep .dot{background:var(--keep)} .frow.d-unsure .dot{background:var(--unsure)}
+  .frow .tc{color:var(--fg-mut);font-size:12px;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+  .frow .rs{font-size:13px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg-dim)}
+  .frow.sel .rs{color:var(--fg)}
+
+  /* decision buttons */
+  .btn-cut{border-color:rgba(244,63,94,.5);color:#fb7185} .btn-cut.on{background:var(--cut);color:#fff;border-color:var(--cut)}
+  .btn-keep{border-color:rgba(34,197,94,.5);color:#4ade80} .btn-keep.on{background:var(--keep);color:#06210f;border-color:var(--keep)}
+  .btn-unsure{border-color:rgba(245,158,11,.5);color:#fbbf24} .btn-unsure.on{background:var(--unsure);color:#241a04;border-color:var(--unsure)}
+
+  .divider{height:1px;margin:14px 0;background:var(--line)}
+
+  kbd{font-family:var(--mono);background:var(--panel-2);border:1px solid var(--line-2);
+    border-bottom-width:2px;border-radius:4px;padding:1px 5px;font-size:10.5px;color:var(--fg-dim)}
+  .muted{color:var(--fg-mut)} .hint{color:var(--fg-mut);font-size:12.5px}
+  a{color:var(--accent-hi);text-decoration:none} a:hover{text-decoration:underline}
+  code{font-family:var(--mono);color:var(--accent-hi);font-size:.92em}
+
+  #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:11px 16px;border-radius:8px;
+    border:1px solid var(--line-2);background:var(--elev);color:var(--fg);font-size:13.5px;
+    opacity:0;transition:opacity .2s;pointer-events:none;max-width:72vw;z-index:120;box-shadow:var(--shadow)}
+  #toast.show{opacity:1}
+
+  /* ---------- project switcher ---------- */
+  .projwrap{position:relative}
+  .projbtn{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line-2);
+    border-radius:7px;padding:6px 11px;font-family:var(--font);font-size:13.5px;font-weight:600;color:var(--fg)}
+  .projbtn .pj-eyebrow{font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-mut)}
+  .projbtn .caret{color:var(--fg-mut);font-size:10px}
+  .projbtn:hover{border-color:#45454E;background:var(--elev)}
+  .projmenu{position:absolute;top:calc(100% + 6px);left:0;min-width:260px;z-index:80;background:var(--panel);
+    border:1px solid var(--line-2);border-radius:9px;box-shadow:var(--shadow);padding:6px;max-height:64vh;overflow:auto}
+  .projitem{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;cursor:pointer}
+  .projitem:hover{background:var(--panel-2)} .projitem.on{background:rgba(99,102,241,.12)}
+  .projitem:focus-visible{outline:none;box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--accent)}
+  .projitem .pi-check{width:12px;color:var(--accent-hi);flex:0 0 auto}
+  .projitem .pi-name{flex:1;font-size:13.5px;font-weight:500;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .projitem .pi-stat{font-size:10px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--fg-mut)}
+
+  /* ---------- modals ---------- */
+  .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;backdrop-filter:blur(2px)}
+  .modal{position:fixed;z-index:100;top:50%;left:50%;transform:translate(-50%,-50%);width:min(500px,92vw)}
+  .modal.wide{width:min(560px,94vw)}
+  .modal-card{position:relative;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;
+    padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.6);max-height:88vh;overflow:auto}
+  .modal-h{margin:3px 0 14px;font-weight:600;font-size:20px}
+  .modal input{width:100%}
+  .modal-close{position:absolute;top:12px;right:12px;padding:5px 9px;font-size:13px;line-height:1}
+  [hidden]{display:none!important}
+
+  @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+  @media(max-width:1080px){
+    html,body{height:auto;min-height:100%;overflow:auto}
+    .topbar{flex-wrap:wrap;height:auto;padding:8px 14px;row-gap:8px}
+    .topbar .root{order:99;max-width:100%;flex-basis:100%}
+    .shell{grid-template-columns:1fr;grid-template-rows:auto auto auto auto;height:auto}
+    .secondary,.viewer,.inspector,.timeline{grid-column:auto;grid-row:auto;border-left:none;border-right:none}
+    .secondary{max-height:50vh;border-bottom:1px solid var(--line)}
+    .inspector{border-top:1px solid var(--line)}
+    .timeline{height:260px}
+    video{max-height:46vh}
+  }
+</style>
+</head>
+<body>
+
+<!-- ───────────────── top bar ───────────────── -->
+<header class="topbar">
+  <div class="brand"><span class="mark">◆</span><span class="name">lazydit</span><span class="studio">studio</span></div>
+  <div class="projwrap">
+    <button class="projbtn" id="projBtn" title="Switch project" aria-haspopup="true" aria-expanded="false" aria-controls="projMenu">
+      <span class="pj-eyebrow">Project</span><span id="projName">—</span><span class="caret">▾</span>
+    </button>
+    <div class="projmenu" id="projMenu" hidden></div>
+  </div>
+  <button id="bNew" title="Import a new project">＋ New</button>
+  <span class="sep"></span>
+  <button class="ghost" id="bSetup" title="Prep this project + run AI decisions">Setup</button>
+  <button class="ghost" id="bStatus" title="Pipeline status, proxy & output">Status</button>
+  <span class="root" id="dashRoot"></span>
+  <span class="spacer"></span>
+  <span class="chip" id="jobChip">idle</span>
+  <button class="ghost" id="bCancel" title="Cancel the running job" hidden>Cancel</button>
+  <button class="btn-outline" id="bExport" title="Write the Resolve timeline + review flags">Export</button>
+  <button class="primary" id="bRender" title="Render the final .mp4">Render ▸</button>
+</header>
+
+<div class="shell">
+  <!-- ───────────────── flags (permanent left panel) ───────────────── -->
+  <aside class="secondary">
+    <div class="panel" id="p-flags">
+      <div class="panel-head"><div><span class="sub">Review</span><h2>Flags</h2></div>
+        <span class="prog" id="prog"></span></div>
+      <div class="list" id="list"></div>
+    </div>
+  </aside>
+
+  <!-- ───────────────── center stage ───────────────── -->
+  <main class="viewer">
+    <div class="stage-frame">
+      <video id="vid" preload="none" controls></video>
+      <div class="stage-hint" id="stageHint">
+        <span class="big" id="stageTitle">An empty reel.</span>
+        <span id="stageMsg">Run <strong>Setup ▸ Prep</strong>, then <strong>Export</strong> to load a rough cut.</span>
+        <button class="primary" id="stageNew" style="display:none">＋ Import a video to start</button>
+        <button class="primary" id="stageBuild" style="display:none">▶ Load preview</button>
+        <span class="tiny" id="stageNote"></span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ───────────────── right inspector ───────────────── -->
+  <aside class="inspector">
+    <div class="insp-head">
+      <span class="insp-eyebrow">Selected flag</span>
+      <h2><span id="dId">—</span> <span id="dBadge"></span></h2>
+      <div class="flag-nav">
+        <button id="prevFlag" title="Previous flag (p)" disabled>‹ Prev</button>
+        <span class="flag-count" id="flagCount">—</span>
+        <button id="nextFlag" title="Next flag (n)" disabled>Next ›</button>
+      </div>
+    </div>
+    <div class="insp-body">
+      <div class="meta" id="dMeta"></div>
+      <div class="reason" id="dReason">Pick a flag, or click the timeline. Drag a clip edge to trim.</div>
+      <div class="insp-actions">
+        <button class="btn-cut" id="bCut" aria-pressed="false">Cut</button>
+        <button class="btn-keep" id="bKeep" aria-pressed="false">Keep</button>
+        <button class="btn-unsure" id="bUnsure" aria-pressed="false">Unsure</button>
+      </div>
+      <textarea id="dNote" placeholder="note…"></textarea>
+    </div>
+  </aside>
+
+  <!-- ───────────────── timeline ───────────────── -->
+  <section class="timeline">
+    <div class="tlbar">
+      <span class="seglbl">Tool</span>
+      <button id="toolMove" class="tool on" title="Move — drag to pan, click to select (never cuts)">✋ Move</button>
+      <button id="toolTrim" class="tool" title="Trim — drag a clip edge to trim">↔ Trim</button>
+      <span class="seglbl" style="margin-left:6px">View</span>
+      <button id="tlZoomIn" title="zoom in">＋</button><button id="tlZoomOut" title="zoom out">－</button><button id="tlFit">Fit</button>
+      <span class="tlInfo" id="tlInfo"></span>
+      <button id="cutClip" title="ripple-delete selected clip (x)">✂ Cut clip</button>
+      <button id="restoreGap" title="restore selected gap (u)">↩ Restore gap</button>
+      <span class="seglbl">Speed</span>
+      <select id="speed"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+      <span class="keys"><kbd>n</kbd>/<kbd>p</kbd> flag · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> cut/keep/unsure · <kbd>x</kbd> cut · <kbd>u</kbd> restore · <kbd>space</kbd> play</span>
+    </div>
+    <canvas id="tl"></canvas>
+  </section>
+</div>
+
+<!-- ───────────────── modals ───────────────── -->
+<div class="backdrop" id="backdrop" hidden></div>
+
+<!-- New project -->
+<aside class="modal" id="newModal" hidden role="dialog" aria-modal="true" aria-label="New project">
+  <div class="modal-card">
+    <button class="modal-close" data-close title="Close">✕</button>
+    <span class="insp-eyebrow">Import</span>
+    <h2 class="modal-h">New project</h2>
+    <label>Workspace folder</label>
+    <input id="mName" placeholder="/path/to/my-edit   ·   any new or empty folder" autocomplete="off">
+    <label>Source video or folder <span class="muted" style="text-transform:none;letter-spacing:0">(optional)</span></label>
+    <input id="mSrc" placeholder="/path/to/video.mkv   ·   or a folder of sequential clips" autocomplete="off">
+    <div class="row2" style="margin-top:4px">
+      <div><label>Start (s)</label><input id="mStart" type="number" value="0" style="width:90px"></div>
+      <div><label>End (s) <span class="muted" style="text-transform:none;letter-spacing:0">0=whole</span></label><input id="mEnd" type="number" value="0" style="width:100px"></div>
+    </div>
+    <p class="hint" style="margin-top:12px">The <strong>workspace folder</strong> is where this project's data lives (its
+      <code>out/</code> tree) — pick any new or empty folder, anywhere. The source can be a single video <em>or a folder</em>
+      of clips (imported in filename order as one continuous source). Runs the deterministic prep (no LLM); leave the source
+      blank to create an empty project and prep later.</p>
+    <div class="insp-actions" style="margin-top:16px">
+      <button data-close style="flex:1">Cancel</button>
+      <button class="go" id="mCreate" style="flex:2">Import &amp; prep ▸</button>
+    </div>
+  </div>
+</aside>
+
+<!-- Setup: prep + AI decisions for the CURRENT project -->
+<aside class="modal wide" id="setupModal" hidden role="dialog" aria-modal="true" aria-label="Setup">
+  <div class="modal-card">
+    <button class="modal-close" data-close title="Close">✕</button>
+    <span class="insp-eyebrow">Current project</span>
+    <h2 class="modal-h">Prepare &amp; AI decisions</h2>
+    <div class="card">
+      <h3>1 · Prep a video</h3>
+      <p class="hint">Deterministic — never touches your LLM limit.</p>
+      <label>Source video or folder</label>
+      <input id="nSrc" style="width:100%" placeholder="/path/to/video.mkv   ·   or a folder of sequential clips">
+      <div class="row2" style="margin-top:6px">
+        <div><label>Start (s)</label><input id="nStart" type="number" value="0" style="width:84px"></div>
+        <div><label>End (s) <span class="muted" style="text-transform:none;letter-spacing:0">0=whole</span></label><input id="nEnd" type="number" value="0" style="width:94px"></div>
+      </div>
+      <button class="go" id="bPrep" style="margin-top:14px;width:100%">Run prep ▸</button>
+      <p class="hint" style="margin-top:10px">A folder imports all its videos in filename order as one continuous source.<br>
+        ingest → asr (+ Silero VAD) → segment → gaps.</p>
+    </div>
+    <div class="card">
+      <h3>2 · AI decisions</h3>
+      <p class="hint">Optional — uses your Claude/Codex subscription; can be slow or hit limits.</p>
+      <div class="row2">
+        <div><label>Provider</label><select id="dProvider">
+          <option value="codex_cli">codex_cli</option><option value="claude_code_cli">claude_code_cli</option>
+          <option value="manual_json">manual_json</option><option value="anthropic_api">anthropic_api</option></select></div>
+        <div><label>Batch size</label><input id="dBatch" type="number" value="10" style="width:78px"></div>
+        <label class="inline" style="align-self:center;margin-top:18px"><input type="checkbox" id="dNoResume"> ignore cache</label>
+      </div>
+      <button id="bDecide" style="margin-top:14px;width:100%">Run AI decisions ▸</button>
+      <p class="hint" style="margin-top:10px">Resumes from finished batches automatically. Then <strong>Export</strong> (top bar) to load the flags.</p>
+    </div>
+    <pre class="log" id="newLog">idle</pre>
+    <p class="hint" id="jobName2" style="margin-top:8px"></p>
+  </div>
+</aside>
+
+<!-- Status: pipeline stages, proxy & output -->
+<aside class="modal wide" id="statusModal" hidden role="dialog" aria-modal="true" aria-label="Status">
+  <div class="modal-card">
+    <button class="modal-close" data-close title="Close">✕</button>
+    <span class="insp-eyebrow">Pipeline</span>
+    <h2 class="modal-h">Status &amp; output</h2>
+    <div class="card">
+      <h3>Stages</h3>
+      <div class="stages" id="stages" style="margin-top:10px"></div>
+      <div class="divider"></div>
+      <button id="bProxy" style="width:100%">Build player proxy</button>
+    </div>
+    <div class="card">
+      <h3>Your cut</h3>
+      <p class="muted" id="renderSummary" style="font-size:13px"></p>
+      <div class="divider"></div>
+      <button id="bExportFinal" style="width:100%">Export final (Resolve EDL / FCPXML)</button>
+      <a id="dlFinal" href="/final" style="display:none"><button class="primary" style="width:100%;margin-top:10px">▶ Open rendered .mp4</button></a>
+      <p class="hint" style="margin-top:12px">Top bar: <strong>Render ▸</strong> = ffmpeg concat → <code>out/export/final.mp4</code> ·
+        <strong>Export</strong> = Resolve files. <em>Export final</em> here re-emits a Resolve timeline from your decisions.</p>
+    </div>
+    <pre class="log" id="dashLog">idle</pre>
+    <p class="hint" id="jobName" style="margin-top:8px"></p>
+  </div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const fmt=t=>{t=Math.max(0,t);const h=t/3600|0,m=t%3600/60|0,s=Math.floor(t%60);
+  return (h?h+":":"")+String(m).padStart(h?2:1,"0")+":"+String(s).padStart(2,"0");};
+const sevCls=s=>s==="cut?"?"b-cutq":s==="trim"?"b-trim":"b-review";
+const sevLbl=s=>s==="cut?"?"CUT?":(s||"").toUpperCase();
+const sevColor=s=>s==="cut?"?"#fb7185":s==="trim"?"#fbbf24":"#818cf8";
+function toast(m,ok=true){const t=$("#toast");t.textContent=m;
+  t.style.borderColor=ok?"rgba(34,197,94,.55)":"rgba(244,63,94,.6)";
+  t.style.background="var(--elev)";t.style.color="var(--fg)";t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),3400);}
+
+// ---- interval algebra (mirrors pipeline.fold_intervals) ----
+const merge=iv=>{iv=iv.map(x=>[x[0],x[1]]).sort((a,b)=>a[0]-b[0]);const o=[];
+  for(const[s,e]of iv){if(o.length&&s<=o[o.length-1][1]+1e-6)o[o.length-1][1]=Math.max(o[o.length-1][1],e);else o.push([s,e]);}return o;};
+const subtract=(iv,a,b)=>{const o=[];for(const[s,e]of iv){if(b<=s||a>=e){o.push([s,e]);continue;}
+  if(a>s)o.push([s,a]);if(b<e)o.push([b,e]);}return o.filter(x=>x[1]-x[0]>1e-6);};
+// Drop a saved flag whose stored source_start no longer matches its section (a re-export moved the cut):
+// applying it by id would edit the wrong range. Threshold 0.05s mirrors render.fold_intervals exactly.
+let _staleWarned=-1;
+function decisionOf(sc){const f=(dec.flags||{})[sc.id];if(!f)return null;
+  if(f.source_start!=null&&Math.abs(f.source_start-sc.source_start)>0.05)return "stale";
+  return f.decision||null;}
+function foldClient(){
+  let kept=merge((SEC.kept_intervals||[]).map(i=>[i.start,i.end]));
+  const ed=dec.edits||{};
+  let stale=0;
+  const d=(SEC.sections||[]).map(sc=>{const x=decisionOf(sc);if(x==="stale")stale++;return x;});
+  (SEC.sections||[]).forEach((sc,i)=>{if(d[i]==="keep")kept=merge(kept.concat([[sc.source_start,sc.source_end]]));});
+  for(const r of(ed.restore||[]))kept=merge(kept.concat([[r.start,r.end]]));
+  for(const c of(ed.cut||[]))kept=subtract(kept,c.start,c.end);
+  (SEC.sections||[]).forEach((sc,i)=>{if(d[i]==="cut")kept=subtract(kept,sc.source_start,sc.source_end);});
+  if(stale&&stale!==_staleWarned)console.warn(`lazydit: dropped ${stale} stale flag(s) — source_start moved >0.05s`);
+  _staleWarned=stale;
+  return kept;
+}
+
+// ---- state ----
+let SEC={sections:[],kept_intervals:[]}, dec={version:1,flags:{},edits:{cut:[],restore:[]}};
+let DUR=1, cur=-1, saveT=null, saveP=null, ROOT=null, sel={type:null,iv:null};
+let view={a:0,b:1};
+let BAND=[34,78], CH=104;
+
+// ---- modals ----
+let modalTrigger=null, openModalEl=null;
+const FOCUSABLE='button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])';
+function focusables(m){return [...m.querySelectorAll(FOCUSABLE)].filter(e=>!e.disabled&&e.offsetParent!==null);}
+function openModal(id){
+  modalTrigger=document.activeElement&&document.activeElement!==document.body?document.activeElement:null;
+  closeModal(true);$("#backdrop").hidden=false;const m=$("#"+id);m.hidden=false;openModalEl=m;
+  if(id==="statusModal"){loadStatus();refreshRenderSummary();}
+  // move focus into the modal (first field on New, else the first focusable / close button)
+  setTimeout(()=>{const pref=id==="newModal"?$("#mName"):null;
+    (pref||focusables(m)[0]||m).focus();},0);
+}
+function closeModal(keepFocus){const wasOpen=!!openModalEl;
+  $("#backdrop").hidden=true;document.querySelectorAll(".modal").forEach(m=>m.hidden=true);openModalEl=null;
+  if(wasOpen&&!keepFocus&&modalTrigger&&document.contains(modalTrigger)){modalTrigger.focus();}
+  if(!keepFocus)modalTrigger=null;
+}
+$("#backdrop").onclick=()=>closeModal();
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeModal());
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){if(openModalEl)closeModal();else closeProjMenu();return;}
+  if(e.key==="Tab"&&openModalEl){                 // focus trap: keep Tab inside the open modal
+    const f=focusables(openModalEl);if(!f.length){e.preventDefault();return;}
+    const first=f[0],last=f[f.length-1],a=document.activeElement;
+    if(e.shiftKey&&(a===first||!openModalEl.contains(a))){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&(a===last||!openModalEl.contains(a))){e.preventDefault();first.focus();}
+  }
+});
+function showFlags(){ensureLoaded().then(()=>{renderList();updateProg();drawTL();});}
+
+// ---- status / jobs ----
+async function loadStatus(){
+  const st=await (await fetch("/api/status")).json();
+  ROOT=st.root; $("#dashRoot").textContent=st.root;
+  const order=[["ingested","ingest"],["transcribed","asr"],["segmented","segment"],["vad","VAD"],
+    ["planned","plan"],["exported","export"],["rendered","render"]];
+  $("#stages").innerHTML=order.map(([k,lbl])=>
+    `<div class="stage"><span class="badge ${st[k]?"b-ok":"b-no"}">${st[k]?"✓":"·"}</span>${lbl}</div>`).join("");
+  $("#dlFinal").style.display=st.rendered?"":"none";
+}
+let poll=null, logTarget="#dashLog", nameTarget="#jobName";
+function setChip(j){const c=$("#jobChip");if(!c)return;
+  $("#bCancel").hidden=!(j&&j.running);
+  if(j&&j.running){c.className="chip run";c.textContent=`${j.name} · ${j.elapsed}s`;}
+  else if(j&&j.name){c.className="chip "+(j.error?"err":"ok");c.textContent=`${j.name} ${j.error?"✗":"✓"}`;}
+  else{c.className="chip";c.textContent="idle";}}
+$("#bCancel").onclick=()=>fetch("/api/jobs/cancel",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:"{}"}).then(r=>r.json()).then(r=>toast(r.cancelled?"cancelling…":"nothing to cancel",r.cancelled)).catch(()=>{});
+function pollJobs(){
+  clearInterval(poll);
+  poll=setInterval(async()=>{
+    const j=await (await fetch("/api/jobs/current")).json();
+    setChip(j);
+    const el=$(logTarget); if(el)el.textContent=(j.log||[]).join("\n")||"idle";
+    const nm=$(nameTarget); if(nm)nm.textContent=j.name?`· ${j.name} ${j.running?"("+j.elapsed+"s)":j.error?"✗":"✓"}`:"";
+    if(el)el.scrollTop=el.scrollHeight;
+    if(!j.running){clearInterval(poll);loadStatus();
+      if(j.done&&j.error){toast(j.name+" failed: "+j.error,false); if(j.name==="proxy"){proxyBuilding=false;updateStage();}}
+      else if(j.done){toast((j.name||"job")+" done");
+        if(j.name==="proxy"){proxyBuilding=false;loadVideo();}
+        else{loaded=false;ensureLoaded();}}}
+  },800);
+}
+function startJob(url,body,logSel,nameSel){
+  logTarget=logSel;nameTarget=nameSel;
+  {const el=$(logSel); if(el)el.textContent="starting…";}   // clear any prior job's log so a fast failure doesn't show stale output
+  fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})})
+    .then(r=>r.json()).then(r=>{
+      if(r.error||r.busy){toast(r.error||"a job is already running",false);
+        proxyBuilding=false;updateStage();}   // never strand the stage on "Loading preview…" after a reject
+      else pollJobs();})
+    .catch(()=>{proxyBuilding=false;updateStage();});
+}
+
+// top-bar + modal actions
+$("#bNew").onclick=()=>openModal("newModal");
+$("#bSetup").onclick=()=>openModal("setupModal");
+$("#bStatus").onclick=()=>openModal("statusModal");
+$("#bExport").onclick=()=>{openModal("statusModal");startJob("/api/export",{}, "#dashLog","#jobName");};
+$("#bRender").onclick=()=>{openModal("statusModal");startJob("/api/render",{},"#dashLog","#jobName");};
+$("#bProxy").onclick=()=>startJob("/api/proxy",{}, "#dashLog","#jobName");
+$("#bPrep").onclick=()=>startJob("/api/prep",
+  {src:$("#nSrc").value,start:+$("#nStart").value,end:+$("#nEnd").value},"#newLog","#jobName2");
+$("#bDecide").onclick=()=>startJob("/api/decide",
+  {provider:$("#dProvider").value,batch_size:+$("#dBatch").value,no_resume:$("#dNoResume").checked},"#newLog","#jobName2");
+$("#bExportFinal").onclick=async()=>{
+  const r=await (await fetch("/api/export-final",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).json();
+  if(r.error)toast(r.error,false);else toast(`final: ${r.n_clips} clips, ${r.cut_flags} flags cut → final.fcpxml/.edl`);};
+function refreshRenderSummary(){
+  ensureLoaded().then(()=>{const iv=foldClient();const k=iv.reduce((a,[s,e])=>a+e-s,0);
+    const cuts=Object.values(dec.flags).filter(f=>f.decision==="cut").length;
+    $("#renderSummary").textContent=`${iv.length} clips · ${(k/60).toFixed(1)} min · ${cuts} flags cut · `
+      +`${(dec.edits.cut||[]).length} manual cuts · ${(dec.edits.restore||[]).length} restores`;});
+}
+
+// ---- editor data ----
+let loaded=false, videoReady=false, proxyBuilding=false;
+function updateStage(){
+  const h=$("#stageHint"), v=$("#vid");
+  if(videoReady){h.classList.add("hide");v.style.opacity=1;return;}
+  v.style.opacity=0; h.classList.remove("hide"); $("#stageNew").style.display="none";
+  const flags=(SEC.sections||[]).length, clips=foldClient().length;
+  if(proxyBuilding){
+    $("#stageTitle").textContent="Loading preview…";
+    $("#stageMsg").textContent="Preparing a playable copy of your source — watch the job indicator at top right.";
+    $("#stageBuild").style.display="none"; $("#stageNote").textContent="";
+  }else if(flags){
+    $("#stageTitle").textContent="Ready to preview.";
+    $("#stageMsg").innerHTML=`Rough cut loaded — <strong>${flags} flags</strong>, <strong>${clips} clips</strong>. `
+      +`The browser can't play the source directly, so load a quick preview to watch it here.`;
+    $("#stageBuild").style.display=""; $("#stageBuild").textContent="▶ Load preview";
+    $("#stageNote").textContent="First time builds a one-time proxy (container remux, no re-encode); after that it's instant.";
+  }else{
+    $("#stageTitle").textContent="An empty reel.";
+    $("#stageMsg").innerHTML="No project loaded yet. <strong>Import a video</strong> to start a new project, or use <strong>Setup</strong> to prep this one.";
+    $("#stageBuild").style.display="none"; $("#stageNew").style.display=""; $("#stageNote").textContent="";
+  }
+}
+function loadVideo(){const v=$("#vid");videoReady=false;v.preload="auto";v.src="/video?t="+Date.now();
+  v.load();                       // preload="none" never fetches on its own — force the load so the first frame (and loadeddata) actually arrive
+  v.playbackRate=+$("#speed").value;}
+async function ensureLoaded(){
+  if(loaded)return;
+  try{const r=await fetch("/api/sections");if(!r.ok)throw 0;SEC=await r.json();}
+  catch(e){SEC={sections:[],kept_intervals:[]};clearInspector();renderList();updateProg();updateStage();return;}
+  try{dec=await (await fetch("/api/decisions")).json();}catch(e){}
+  dec.flags=dec.flags||{}; dec.edits=dec.edits||{cut:[],restore:[]};
+  DUR=SEC.source_duration_s||SEC.timeline_duration_s||1;
+  view={a:0,b:DUR};
+  renderList(); updateProg(); updateStage();
+  if(SEC.sections.length)selectFlag(0); else updateFlagNav();
+  loaded=true; drawTL();
+}
+$("#vid").addEventListener("loadeddata",()=>{videoReady=true;updateStage();});
+$("#vid").addEventListener("error",()=>{if($("#vid").getAttribute("src")){videoReady=false;updateStage();}});
+$("#stageBuild").onclick=()=>{proxyBuilding=true;updateStage();startJob("/api/proxy",{},"#dashLog","#jobName");};
+$("#stageNew").onclick=()=>openModal("newModal");   // empty-state CTA opens New-project, same as ＋ New
+// The POST carries `root` so the server pins the write to the project we were editing (a save in flight
+// during a project switch must not land in the newly-active one). saveP tracks the in-flight fetch.
+function postDecisions(){return fetch("/api/decisions",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({...dec,root:ROOT})}).catch(()=>{});}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{saveT=null;saveP=postDecisions();},350);}
+// Persist (and await) a pending edit BEFORE leaving a project, so it lands in the right one. A debounce
+// that already FIRED leaves saveT null but saveP in flight — await that too, not just a queued timer.
+async function flushSave(){
+  if(saveT){clearTimeout(saveT); saveT=null; saveP=postDecisions();}
+  try{await saveP;}catch(e){} saveP=null;
+}
+
+// ---- flag list ----
+const decOf=id=>(dec.flags[id]||{}).decision||"pending";
+const esc=t=>{const d=document.createElement("div");d.textContent=t||"";return d.innerHTML;};
+function renderList(){
+  $("#list").innerHTML="";
+  SEC.sections.forEach((s,i)=>{
+    const r=document.createElement("div");
+    r.className="frow d-"+decOf(s.id)+(i===cur?" sel":""); r.dataset.i=i;
+    r.innerHTML=`<div class="dot"></div><div style="min-width:0;flex:1">
+      <div style="display:flex;justify-content:space-between;gap:6px"><span class="tc">${fmt(s.source_start)}</span>
+      <span class="badge ${sevCls(s.severity)}">${sevLbl(s.severity)}</span></div>
+      <div class="rs">${esc(s.reason)}</div></div>`;
+    r.onclick=()=>selectFlag(i); $("#list").appendChild(r);
+  });
+}
+function updateFlagNav(){
+  const n=SEC.sections.length;
+  $("#flagCount").textContent=n?`${cur+1} / ${n}`:"0 / 0";
+  $("#prevFlag").disabled=cur<=0;
+  $("#nextFlag").disabled=cur<0||cur>=n-1;
+}
+function clearInspector(){
+  cur=-1;
+  $("#dId").textContent="—"; $("#dBadge").className=""; $("#dBadge").textContent="";
+  $("#dMeta").textContent="";
+  $("#dReason").textContent="Pick a flag, or click the timeline. Drag a clip edge to trim.";
+  $("#dNote").value="";
+  ["#bCut","#bKeep","#bUnsure"].forEach(sel=>{$(sel).classList.remove("on");$(sel).setAttribute("aria-pressed","false");});
+  updateFlagNav();
+}
+function selectFlag(i){
+  if(i<0||i>=SEC.sections.length)return; cur=i; const s=SEC.sections[i];
+  document.querySelectorAll(".frow").forEach(r=>r.classList.toggle("sel",+r.dataset.i===i));
+  const se=document.querySelector(".frow.sel"); if(se)se.scrollIntoView({block:"nearest"});
+  $("#dId").textContent=s.id; $("#dBadge").className="badge "+sevCls(s.severity); $("#dBadge").textContent=sevLbl(s.severity);
+  $("#dMeta").textContent=`source ${fmt(s.source_start)}–${fmt(s.source_end)} · ${(s.source_end-s.source_start).toFixed(1)}s`;
+  $("#dReason").textContent=s.reason; $("#dNote").value=(dec.flags[s.id]||{}).note||"";
+  paintBtns(); updateFlagNav(); seek(s.source_start,videoReady); drawTL();
+}
+$("#prevFlag").onclick=()=>selectFlag(cur-1);
+$("#nextFlag").onclick=()=>selectFlag(cur+1);
+function paintBtns(){const d=decOf(SEC.sections[cur].id);
+  [["#bCut","cut"],["#bKeep","keep"],["#bUnsure","unsure"]].forEach(([sel,k])=>{
+    const on=d===k;$(sel).classList.toggle("on",on);$(sel).setAttribute("aria-pressed",on?"true":"false");});}
+function setDecision(d){if(cur<0)return;const s=SEC.sections[cur];const f=dec.flags[s.id]||{};
+  f.decision=(f.decision===d)?"pending":d;f.source_start=s.source_start;dec.flags[s.id]=f;
+  paintBtns();const row=document.querySelector(`.frow[data-i="${cur}"]`);if(row)row.className="frow d-"+decOf(s.id)+" sel";
+  updateProg();drawTL();save();}
+function updateProg(){let c={cut:0,keep:0,unsure:0,pending:0};SEC.sections.forEach(s=>c[decOf(s.id)]++);
+  $("#prog").textContent=`${c.cut+c.keep}/${SEC.sections.length} · ${c.cut}✂ ${c.keep}✓ ${c.unsure}?`;}
+$("#bCut").onclick=()=>setDecision("cut");$("#bKeep").onclick=()=>setDecision("keep");$("#bUnsure").onclick=()=>setDecision("unsure");
+$("#dNote").oninput=()=>{if(cur<0)return;const s=SEC.sections[cur];(dec.flags[s.id]=dec.flags[s.id]||{}).note=$("#dNote").value;save();};
+$("#speed").onchange=e=>$("#vid").playbackRate=+e.target.value;
+
+// ---- video ----
+function seek(t,play){const v=$("#vid");if(isFinite(t)){v.currentTime=Math.max(0,t);if(play)v.play().catch(()=>{});}}
+$("#vid").addEventListener("timeupdate",()=>drawPlayhead());
+
+// ---- timeline canvas ----
+const tl=$("#tl"), ctx=tl.getContext("2d");
+function fitCanvas(){const r=tl.getBoundingClientRect();tl.width=r.width*devicePixelRatio;tl.height=r.height*devicePixelRatio;
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
+const X=t=>(t-view.a)/(view.b-view.a)*tl.getBoundingClientRect().width;
+const T=x=>view.a+x/tl.getBoundingClientRect().width*(view.b-view.a);
+function drawTL(){
+  const rect=tl.getBoundingClientRect(); if(!rect.width)return; fitCanvas();
+  const W=rect.width,H=rect.height; CH=H;
+  const top=Math.round(H*0.34), bot=H-20; BAND=[top,bot];
+  ctx.clearRect(0,0,W,H); ctx.fillStyle="#0B0B0E"; ctx.fillRect(0,0,W,H);
+  // removed background band
+  ctx.fillStyle=getC("--gap"); ctx.fillRect(0,top,W,bot-top);
+  // kept clips (current folded state)
+  const iv=foldClient();
+  iv.forEach(([s,e])=>{const x0=X(s),x1=X(e); if(x1<0||x0>W)return;
+    const isSel=sel.type==="clip"&&Math.abs(sel.iv[0]-s)<1e-3&&Math.abs(sel.iv[1]-e)<1e-3;
+    ctx.fillStyle=isSel?getC("--clipsel"):getC("--clip");
+    ctx.fillRect(Math.max(0,x0),top,Math.min(W,x1)-Math.max(0,x0),bot-top);
+    ctx.fillStyle="rgba(255,255,255,.14)";ctx.fillRect(Math.max(0,x0),top,1,bot-top);});
+  // selected gap highlight
+  if(sel.type==="gap"){ctx.fillStyle="rgba(99,102,241,.18)";ctx.fillRect(X(sel.iv[0]),top,X(sel.iv[1])-X(sel.iv[0]),bot-top);
+    ctx.strokeStyle=getC("--accent-tl");ctx.strokeRect(X(sel.iv[0])+.5,top+.5,X(sel.iv[1])-X(sel.iv[0])-1,bot-top-1);}
+  // flag ticks
+  (SEC.sections||[]).forEach((s,i)=>{const x=X(s.source_start);if(x<-2||x>W+2)return;
+    ctx.fillStyle=decOf(s.id)==="cut"?getC("--cut"):decOf(s.id)==="keep"?getC("--keep"):sevColor(s.severity);
+    ctx.fillRect(x-1.5,12,3,top-12);
+    if(i===cur){ctx.fillStyle="#E7E7EA";ctx.beginPath();ctx.moveTo(x,8);ctx.lineTo(x-4,1);ctx.lineTo(x+4,1);ctx.fill();}});
+  // time ruler
+  ctx.fillStyle="#52525B";ctx.font="10px ui-monospace";
+  const span=view.b-view.a, step=niceStep(span);
+  for(let t=Math.ceil(view.a/step)*step;t<view.b;t+=step){const x=X(t);ctx.fillRect(x,bot,1,5);ctx.fillText(fmt(t),x+2,H-2);}
+  drawPlayhead();
+  $("#tlInfo").textContent=`view ${fmt(view.a)}–${fmt(view.b)} · ${iv.length} clips`;
+}
+function drawPlayhead(){const t=$("#vid").currentTime;
+  ctx.fillStyle=getC("--accent-tl");ctx.fillRect(X(t),10,2,BAND[1]-10);}
+setInterval(()=>{if(!$("#vid").paused)drawTL();},250);
+const getC=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const niceStep=span=>{const raw=span/8;const p=Math.pow(10,Math.floor(Math.log10(raw)));
+  return [1,2,5,10][[1,2,5,10].findIndex(m=>m*p>=raw)] *p || p*10;};
+
+// timeline interactions
+// tool modes: "move" = drag pans / click selects, never trims (safe default);
+//             "trim" = drag a clip edge to trim. Stops accidental cuts while panning.
+let tool="move";
+function setTool(t){tool=t;
+  $("#toolMove").classList.toggle("on",t==="move");
+  $("#toolTrim").classList.toggle("on",t==="trim");
+  tl.style.cursor=t==="move"?"grab":"crosshair";}
+$("#toolMove").onclick=()=>setTool("move");
+$("#toolTrim").onclick=()=>setTool("trim");
+
+let drag=null;
+tl.addEventListener("wheel",e=>{e.preventDefault();const t=T(e.offsetX);const f=e.deltaY<0?.8:1.25;
+  let na=t-(t-view.a)*f, nb=t+(view.b-t)*f; na=Math.max(0,na);nb=Math.min(DUR,nb);
+  if(nb-na>0.5){view={a:na,b:nb};drawTL();}},{passive:false});
+tl.addEventListener("mousedown",e=>{
+  const x=e.offsetX,t=T(x);
+  if(tool==="trim"){const iv=foldClient();         // edge-trim only in Trim mode
+    for(const[s,en]of iv){
+      if(Math.abs(X(s)-x)<6){drag={mode:"edgeL",iv:[s,en],t0:t};return;}
+      if(Math.abs(X(en)-x)<6){drag={mode:"edgeR",iv:[s,en],t0:t};return;}
+    }}
+  drag={mode:"down",x0:x,t0:t,a0:view.a,b0:view.b,moved:false};
+  if(tool==="move")tl.style.cursor="grabbing";
+});
+// hover feedback: resize cursor near a clip edge while the Trim tool is active
+tl.addEventListener("mousemove",e=>{if(drag||tool!=="trim")return;
+  const x=e.offsetX,iv=foldClient();let near=false;
+  for(const[s,en]of iv)if(Math.abs(X(s)-x)<6||Math.abs(X(en)-x)<6){near=true;break;}
+  tl.style.cursor=near?"col-resize":"crosshair";});
+window.addEventListener("mousemove",e=>{if(!drag)return;
+  if(drag.mode==="down"){const dx=e.clientX-(tl.getBoundingClientRect().left+drag.x0);
+    if(Math.abs(dx)>4){drag.moved=true;const dt=dx/tl.getBoundingClientRect().width*(drag.b0-drag.a0);
+      let na=drag.a0-dt,nb=drag.b0-dt;if(na<0){nb-=na;na=0;}if(nb>DUR){na-=nb-DUR;nb=DUR;}view={a:Math.max(0,na),b:Math.min(DUR,nb)};drawTL();}}
+  else if(drag.mode.startsWith("edge")){const x=e.clientX-tl.getBoundingClientRect().left;drag.tnow=T(x);drawTL();
+    ctx.strokeStyle="#E7E7EA";ctx.beginPath();const xx=X(drag.tnow);ctx.moveTo(xx,BAND[0]);ctx.lineTo(xx,BAND[1]);ctx.stroke();}
+});
+window.addEventListener("mouseup",e=>{if(!drag)return;
+  if(drag.mode==="down"&&!drag.moved){seek(drag.t0,false); selectAt(drag.t0);}
+  else if(drag.mode.startsWith("edge")&&drag.tnow!=null){
+    const[s,en]=drag.iv;
+    if(drag.mode==="edgeL"){const nt=Math.min(Math.max(drag.tnow,0),en-0.1);
+      if(nt>s)addCut(s,nt); else if(nt<s)addRestore(nt,s);}
+    else{const nt=Math.max(Math.min(drag.tnow,DUR),s+0.1);
+      if(nt<en)addCut(nt,en); else if(nt>en)addRestore(en,nt);}}
+  drag=null;tl.style.cursor=tool==="move"?"grab":"crosshair";drawTL();
+});
+function selectAt(t){const iv=foldClient();
+  for(const[s,e]of iv)if(t>=s&&t<=e){sel={type:"clip",iv:[s,e]};drawTL();return;}
+  let prev=0;for(const[s,e]of iv){if(t>=prev&&t<s){sel={type:"gap",iv:[prev,s]};drawTL();return;}prev=e;}
+  if(t>=prev){sel={type:"gap",iv:[prev,DUR]};} drawTL();
+}
+function addCut(a,b){dec.edits.cut=dec.edits.cut||[];dec.edits.cut.push({start:+a.toFixed(3),end:+b.toFixed(3)});save();toast(`cut ${fmt(a)}–${fmt(b)}`);sel={type:null};}
+function addRestore(a,b){dec.edits.restore=dec.edits.restore||[];dec.edits.restore.push({start:+a.toFixed(3),end:+b.toFixed(3)});save();toast(`restored ${fmt(a)}–${fmt(b)}`);sel={type:null};}
+$("#cutClip").onclick=()=>{if(sel.type==="clip"){addCut(sel.iv[0],sel.iv[1]);drawTL();}else toast("click a clip first",false);};
+$("#restoreGap").onclick=()=>{if(sel.type==="gap"){addRestore(sel.iv[0],sel.iv[1]);drawTL();}else toast("click a removed gap first",false);};
+$("#tlZoomIn").onclick=()=>{const m=(view.a+view.b)/2,h=Math.max(.25,(view.b-view.a)*.35);view={a:Math.max(0,m-h),b:Math.min(DUR,m+h)};drawTL();};
+$("#tlZoomOut").onclick=()=>{const m=(view.a+view.b)/2,h=(view.b-view.a)*.8;view={a:Math.max(0,m-h),b:Math.min(DUR,m+h)};drawTL();};
+$("#tlFit").onclick=()=>{view={a:0,b:DUR};drawTL();};
+window.addEventListener("resize",()=>drawTL());
+
+// keyboard
+document.addEventListener("keydown",e=>{
+  if(["TEXTAREA","INPUT","SELECT"].includes(e.target.tagName))return;
+  if(!$("#backdrop").hidden)return;   // a modal is open — only Esc (its own listener) acts; don't triage/play behind it
+  switch(e.key){
+    case"n":case"ArrowDown":e.preventDefault();selectFlag(Math.min(cur+1,SEC.sections.length-1));break;
+    case"p":case"ArrowUp":e.preventDefault();selectFlag(Math.max(cur-1,0));break;
+    case"1":setDecision("cut");break;case"2":setDecision("keep");break;case"3":setDecision("unsure");break;
+    case"x":if(sel.type==="clip"){addCut(sel.iv[0],sel.iv[1]);drawTL();}break;
+    case"u":if(sel.type==="gap"){addRestore(sel.iv[0],sel.iv[1]);drawTL();}break;
+    case" ":e.preventDefault();$("#vid").paused?$("#vid").play():$("#vid").pause();break;
+    case"[":$("#vid").currentTime=Math.max(0,$("#vid").currentTime-2);break;
+    case"]":$("#vid").currentTime+=2;break;
+  }
+});
+
+// ---- projects (library + switcher) ----
+let PROJECTS=[];
+const projStat=p=>p.rendered?"rendered":p.exported?(p.n_flags!=null?p.n_flags+" flags":"exported"):p.planned?"planned":"empty";
+async function loadProjects(){
+  try{const r=await (await fetch("/api/projects")).json();
+    PROJECTS=r.projects||[]; if(r.active)ROOT=r.active; $("#projName").textContent=r.active_name||"—"; renderProjMenu();}
+  catch(e){}
+}
+function renderProjMenu(){
+  const m=$("#projMenu");
+  const openRow=`<div class="projitem pj-open" tabindex="0" role="button" title="Open any folder as a workspace">
+       <span class="pi-check">📂</span><span class="pi-name">Open folder…</span></div>`;
+  m.innerHTML=openRow+(PROJECTS.length?PROJECTS.map(p=>
+    `<div class="projitem${p.active?" on":""}" data-root="${esc(p.root)}" tabindex="0" role="button" title="${esc(p.root)}">
+       <span class="pi-check">${p.active?"✓":""}</span>
+       <span class="pi-name">${esc(p.name)}</span><span class="pi-stat">${projStat(p)}</span></div>`).join("")
+    :"");
+  m.querySelectorAll(".projitem[data-root]").forEach(el=>{
+    const go=()=>{closeProjMenu();switchProject(el.dataset.root);};
+    el.onclick=go; el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}};
+  });
+  const op=m.querySelector(".pj-open");      // open ANY folder by path (the workspace model)
+  const openFolder=()=>{closeProjMenu();const path=prompt("Open workspace folder (absolute path):");
+    if(path&&path.trim())switchProject(path.trim());};
+  op.onclick=openFolder; op.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openFolder();}};
+}
+function closeProjMenu(){$("#projMenu").hidden=true;$("#projBtn").setAttribute("aria-expanded","false");}
+$("#projBtn").onclick=async e=>{e.stopPropagation();
+  const m=$("#projMenu");
+  if(m.hidden){await loadProjects();m.hidden=false;$("#projBtn").setAttribute("aria-expanded","true");
+    setTimeout(()=>{const it=m.querySelector(".projitem[data-root]");if(it)it.focus();},0);}
+  else closeProjMenu();};
+document.addEventListener("click",e=>{if(!e.target.closest(".projwrap"))closeProjMenu();});
+
+function resetForProject(){
+  clearTimeout(saveT); saveT=null;          // drop any pending save for the project we're leaving
+  loaded=false; videoReady=false; proxyBuilding=false; cur=-1; sel={type:null,iv:null};
+  SEC={sections:[],kept_intervals:[]}; dec={version:1,flags:{},edits:{cut:[],restore:[]}};
+  $("#vid").removeAttribute("src"); $("#list").innerHTML=""; clearInspector();
+}
+async function switchProject(root){
+  await flushSave();                         // save the current project's last edit before switching
+  const r=await (await fetch("/api/projects/open",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({root})})).json();
+  if(r.error){toast(r.error,false);return;}
+  closeModal(); resetForProject(); ROOT=r.root; $("#projName").textContent=r.name;
+  await loadProjects(); loadStatus(); await ensureLoaded(); toast("opened "+r.name);
+}
+
+// ---- new-project create ----
+$("#mCreate").onclick=async()=>{
+  const path=$("#mName").value.trim();
+  if(!path){toast("a workspace folder path is required",false);return;}
+  await flushSave();                         // persist the current project before creating/switching away
+  const body={path,src:$("#mSrc").value.trim(),start:+$("#mStart").value,end:+$("#mEnd").value};
+  const r=await (await fetch("/api/projects/new",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})).json();
+  if(r.error){toast(r.error,false);return;}
+  $("#mName").value=""; $("#mSrc").value="";
+  resetForProject(); ROOT=r.root; $("#projName").textContent=r.name; await loadProjects();
+  if(r.started){openModal("setupModal");logTarget="#newLog";nameTarget="#jobName2";pollJobs();toast("importing "+r.name+" — prepping…");}
+  else{openModal("setupModal");toast("created "+r.name+" — add a video and run prep");}
+  loadStatus(); ensureLoaded();
+};
+
+// boot
+loadProjects(); loadStatus(); pollJobs(); ensureLoaded();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Env files
+.env
+.env.*
+
+# Build / packaging
+build/
+dist/
+*.egg-info/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Type checkers / linters
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Pipeline outputs — all derived from a private source video; never tracked (regenerable)
+out/
+
+# Studio project library — each project holds its own out/ (video-derived); never tracked
+projects/
+
+# Private, video-specific data — kept locally, never published
+fixture/
+sample/
+repo_state.md
+
+# Comparative analyses run on private source footage — never published
+analysis/
+
+# Machine-specific agent notes — kept locally, never published
+CLAUDE.local.md

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Repo-local launcher. Prefer the project's venv when present, and make src/ importable even when the
+# package has not been installed into the current shell.
+set -euo pipefail
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PY="${PYTHON:-}"
+if [[ -z "$PY" ]]; then
+  if [[ -x "$ROOT/.venv/bin/python" ]]; then
+    PY="$ROOT/.venv/bin/python"
+  else
+    PY="python3"
+  fi
+fi
+
+if [[ -d "$ROOT/src" ]]; then
+  if [[ -n "${PYTHONPATH:-}" ]]; then
+    export PYTHONPATH="$ROOT/src:$PYTHONPATH"
+  else
+    export PYTHONPATH="$ROOT/src"
+  fi
+fi
+
+exec "$PY" -m lazydit.cli "$@"

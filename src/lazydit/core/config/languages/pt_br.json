@@ -1,0 +1,57 @@
+{
+  "language": "pt_br",
+  "name": "Brazilian Portuguese",
+  "asr_language": "pt",
+  "_note": "General-purpose discourse/filler/repair lexicons ONLY. MUST NOT contain video-specific content nouns (e.g. índice/array/hashmap/leetcode) or long transcript excerpts. Production detectors read these from config; they do not hardcode phrases.",
+
+  "hesitation_fillers": ["é", "e", "ã", "ãh", "ahn", "ahm", "ah", "hum", "hmm", "eh", "ahm", "uhm", "tipo", "assim", "né", "aí"],
+
+  "repair_pivots": ["ou melhor", "na verdade", "quer dizer", "corrigindo", "melhor dizendo", "ou seja melhor", "aliás", "digo", "ou melhor dizendo", "isto é não", "na real", "em realidade"],
+
+  "reformulation_markers": ["ou seja", "isto é", "isto e", "quer dizer", "digamos", "em outras palavras"],
+
+  "restart_openers": ["uma outra coisa", "outra coisa", "uma outra", "outra", "agora", "então", "bom", "beleza", "tá", "ok", "deixa eu", "voltando", "enfim", "primeiro", "bem", "olha", "vamos", "veja"],
+
+  "greeting_intro_openers": ["olá", "oi", "fala", "e aí", "salve", "gente", "pessoal", "galera", "bem-vindo", "bem vindos", "sejam bem-vindos", "hoje", "vamos", "então"],
+
+  "discourse_markers": ["então", "entao", "agora", "aí", "ai", "daí", "dai", "bom", "beleza", "certo", "ok", "olha", "olhe", "veja", "repara", "repare", "pronto", "perfeito", "show", "mas", "porém", "porem", "contudo", "todavia", "entretanto", "portanto", "logo", "assim", "por isso", "primeiro", "primeira", "segundo", "segunda", "terceiro", "depois", "em seguida", "por fim", "finalmente", "enfim", "resumindo", "vamos", "bora", "deixa", "deixe", "tipo", "ou seja", "isto é", "isto e", "quer dizer", "na verdade", "na real", "basicamente", "no entanto", "dessa forma", "desse jeito", "e aí", "e ai"],
+
+  "interrupt_cues": ["deixa", "espera", "calma", "não", "nao", "ah", "opa", "pera", "peraí", "na verdade", "ou seja", "quer dizer", "em realidade", "na real"],
+
+  "amendment_cues": ["na verdade", "na real", "em realidade", "ou seja", "quer dizer", "melhor dizendo", "observacao", "observação", "corrigindo", "eu falei", "deixa eu corrigir"],
+
+  "problem_cues": ["errado", "erro", "invertida", "invertido", "falso", "nao funciona", "não funciona", "nao roda", "não roda", "bug", "sintaxe errada", "nao passa", "não passa"],
+
+  "resolution_cues": ["funcionou", "agora sim", "deve funcionar", "corrig", "achei", "passou", "submit", "deu certo", "agora vai"],
+
+  "hesitation_cues": ["na verdade", "ou seja", "em realidade", "deixa eu", "espera", "calma", "ah", "opa", "quer dizer"],
+
+  "self_reference_verbs": ["falei", "disse", "comentei", "mencionei", "coloquei", "expliquei", "dizia", "tinha\\s+(dito|falado)"],
+
+  "negation_markers": ["n[ãa]o", "mas", "na\\s+verdade", "errad", "engano", "mentira", "equivoc", "menti"],
+
+  "contrast_negation": ["mas", "não", "nao", "porém", "porem", "contudo", "suponha", "espera", "digo", "melhor", "aliás", "alias", "verdade", "errado", "errei", "calma"],
+
+  "discard_cues": ["deixa", "espera", "peraí", "perai", "pera", "opa", "calma", "hmm", "ãh", "eh", "ahn", "ué", "ue"],
+
+  "stopwords": ["o", "a", "os", "as", "um", "uma", "uns", "umas", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas", "que", "e", "é", "ou", "se", "eu", "voce", "você", "ele", "ela", "a gente", "vou", "vai", "vamos", "ter", "tem", "fazer", "faz", "pra", "para", "por", "com", "isso", "isto", "aqui", "ali", "lá", "la", "já", "ja", "só", "so", "tá", "ta", "the", "to", "of", "ao", "aos", "me", "te", "seu", "sua", "meu", "minha", "ai", "aí", "entao", "então", "gente", "ser", "mais", "como", "mas", "seja"],
+
+  "sentence_enders": [".", "?", "!", "…"],
+
+  "params": {
+    "min_pause_restart_s": 0.45,
+    "repair_max_gap_s": 8.0,
+    "repair_clause_max_words": 12,
+    "repair_overlap_min": 0.30,
+    "reformulation_overlap_min": 0.40,
+    "swallow_min_dur_s": 1.1,
+    "swallow_perchar_ratio": 2.5,
+    "swallow_min_token_chars": 3,
+    "abandoned_max_words": 4,
+    "abandoned_max_dur_s": 2.5,
+    "abandoned_restart_window_s": 6.0,
+    "head_min_prev_gap_s": 1.5,
+    "stable_min_words": 5,
+    "low_conf": 0.5
+  }
+}

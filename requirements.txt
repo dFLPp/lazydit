@@ -1,0 +1,8 @@
+# Dependencies are declared in pyproject.toml (single source of truth).
+# This file installs the project + its core deps in editable mode, i.e. it is
+# equivalent to `pip install -e .`:
+-e .
+
+# Optional extras:
+#   pip install -e ".[api]"   # Anthropic API provider for the `decide` step
+#   pip install -e ".[gpu]"   # CUDA 12 GPU-accelerated ASR
